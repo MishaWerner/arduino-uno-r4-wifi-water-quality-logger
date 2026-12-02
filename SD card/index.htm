@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="5">
+  <title>Arduino Webserver</title>
+</head>
+<body>
+  <h1>R4 WIFI</h1>
+  <p><strong>RTC Date & Time:</strong> {{RTC_TIJD}}</p>
+  <p><strong>Temperature:</strong> {{TEMP_C}} &deg;C ({{TEMP_F}} &deg;F)</p>
+  <p><strong>TDS:</strong> {{TDS_PPM}} ppm</p>
+  <p><strong>pH:</strong> {{PH_WAARDE}}</p>
+
+  <p>
+    <a href="/log"><button type="button">View Log</button></a>
+    <a href="/download"><button type="button">Download Log</button></a>
+  </p>
+</body>
+</html>

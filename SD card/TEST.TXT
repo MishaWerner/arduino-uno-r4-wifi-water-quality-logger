@@ -1,0 +1,2 @@
+Connected with the Arduino Uno R4 WiFi!
+The SD-card works fine!
