@@ -1,9 +1,9 @@
-//Hydroponics Monitoring System with Data Logger
+// Hydroponics Monitoring System with Data Logger
 // By Misha Werner
-// Monitors Temperature, TDS and ph. Logs data in log.csv
+// Monitors Temperature, TDS and pH. Logs data in log.csv
 // Logs data at 12:00 o'clock and at start up
 // Uses web interface to display data and refreshes each 5 seconds
-// Dta log can be viewed and donloaded through the web interface
+// Data log can be viewed and downloaded through the web interface
 
 #include <SPI.h>               // SPI bus for SD card
 #include <SD.h>                // SD card file operations
@@ -27,7 +27,7 @@ char pass[] = "****************";  // Wi-Fi password
 IPAddress localIP(192, 168, ***, ***); // Static IP
 IPAddress gateway(192, 168, ***, ***);   // Gateway
 IPAddress subnet(255, 255, 255, 0);  // Subnet mask
-IPAddress dns(192, 168, ***, ***);      // DNS server
+IPAddress dns(192, 168, ***,***);      // DNS server
 
 WiFiServer server(80);                            // HTTP server on port 80
 WiFiUDP ntpUDP;                                   // UDP socket for NTP
@@ -83,6 +83,31 @@ float readPh() {
   return voltageToPh(avgVolts);
 }
 
+String buildJsonPayload() {
+  String dateStr, timeStr;
+  getDateTimeStrings(dateStr, timeStr);
+
+  float tempC = readTemperatureC();
+  float tempF = tempC * 9.0 / 5.0 + 32.0;
+  float tds = readTds();
+  float ph = readPh();
+
+  unsigned long uptimeMs = millis();
+  unsigned long uptimeSec = uptimeMs / 1000UL;
+
+  String json = "{";
+  json += "\"date\":\"" + dateStr + "\",";
+  json += "\"time\":\"" + timeStr + "\",";
+  json += "\"uptime_s\":" + String(uptimeSec) + ",";
+  json += "\"uptime_ms\":" + String(uptimeMs) + ",";
+  json += "\"temp_c\":" + String(tempC, 1) + ",";
+  json += "\"temp_f\":" + String(tempF, 1) + ",";
+  json += "\"tds_ppm\":" + String(tds, 0) + ",";
+  json += "\"ph\":" + String(ph, 2);
+  json += "}";
+  return json;
+}
+
 void logMeasurement(bool printToSerial = false) {
   String dateStr, timeStr;
   getDateTimeStrings(dateStr, timeStr);
@@ -128,6 +153,17 @@ void checkDailyNoonLog() {
   }
 }
 
+void handleApiDataRequest(WiFiClient &client) {
+  String payload = buildJsonPayload();
+
+  client.println("HTTP/1.1 200 OK");
+  client.println("Content-Type: application/json; charset=utf-8");
+  client.println("Cache-Control: no-store");
+  client.println("Connection: close");
+  client.println();
+  client.print(payload);
+}
+
 void handleLogRequest(WiFiClient &client, bool download) {
   File file = SD.open("log.csv"); // Open log.csv for reading
   if (!file) {
@@ -170,28 +206,19 @@ void handleRootRequest(WiFiClient &client) {
     return;
   }
 
-  float tempC = readTemperatureC();       // °C
-  float tempF = tempC * 9.0 / 5.0 + 32.0; // °F
-  float tds = readTds();                  // ppm
-  float ph = readPh();                    // pH
-
-  String page = "";
-  while (file.available()) {
-    page += (char)file.read();
-  }
-  file.close();
-
-  page.replace("{{RTC_TIJD}}", getFormattedTimestamp());
-  page.replace("{{TEMP_C}}", String(tempC, 1));
-  page.replace("{{TEMP_F}}", String(tempF, 1));
-  page.replace("{{TDS_PPM}}", String(tds, 0));
-  page.replace("{{PH_WAARDE}}", String(ph, 2));
-
   client.println("HTTP/1.1 200 OK");
   client.println("Content-Type: text/html; charset=utf-8");
   client.println("Connection: close");
   client.println();
-  client.print(page);
+
+  uint8_t buf[256]; // Stream buffer
+  while (file.available()) {
+    int count = file.read(buf, sizeof(buf));
+    if (count > 0) {
+      client.write(buf, count);
+    }
+  }
+  file.close();
 }
 
 void setup() {
@@ -257,7 +284,9 @@ void loop() {
         }
 
         if (headerLine.length() == 0) {
-          if (requestLine.startsWith("GET /download")) {
+          if (requestLine.startsWith("GET /api/data")) {
+            handleApiDataRequest(client);
+          } else if (requestLine.startsWith("GET /download")) {
             handleLogRequest(client, true);
           } else if (requestLine.startsWith("GET /log")) {
             handleLogRequest(client, false);

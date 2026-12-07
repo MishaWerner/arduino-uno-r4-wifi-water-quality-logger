@@ -1,20 +1,333 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="5">
-  <title>Arduino Webserver</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sensor Station</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--bg), #172554);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .hero-text {
+      min-width: 0;
+    }
+    .arduino-logo {
+      flex: 0 0 auto;
+      width: 124px;
+      height: 64px;
+      color: var(--accent);
+      opacity: 0.95;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.7rem; }
+    .subtitle { margin: 0 0 6px; color: var(--text); opacity: 0.9; font-size: 0.98rem; font-weight: 500; }
+    p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .val { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+    .val-dt { font-size: 1.15rem; font-weight: 700; color: var(--accent); line-height: 1.3; }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+    .actions {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+    @media (max-width: 560px) {
+      .arduino-logo {
+        width: 88px;
+        height: 46px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>R4 WIFI</h1>
-  <p><strong>RTC Date & Time:</strong> {{RTC_TIJD}}</p>
-  <p><strong>Temperature:</strong> {{TEMP_C}} &deg;C ({{TEMP_F}} &deg;F)</p>
-  <p><strong>TDS:</strong> {{TDS_PPM}} ppm</p>
-  <p><strong>pH:</strong> {{PH_WAARDE}}</p>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-text">
+        <div class="badge">Arduino Uno R4 WiFi</div>
+        <h1>Sensor Station</h1>
+        <div class="subtitle">Hydroponics Monitoring</div>
+        <p>By Misha Werner.</p>
+      </div>
 
-  <p>
-    <a href="/log"><button type="button">View Log</button></a>
-    <a href="/download"><button type="button">Download Log</button></a>
-  </p>
+      <svg class="arduino-logo" viewBox="0 0 160 80" width="124" height="64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Arduino infinity logo">
+        <path
+          d="M44 14C25.2 14 10 25.2 10 40C10 54.8 25.2 66 44 66C61.5 66 71.5 52.5 80 40C88.5 27.5 98.5 14 116 14C134.8 14 150 25.2 150 40C150 54.8 134.8 66 116 66C98.5 66 88.5 52.5 80 40C71.5 27.5 61.5 14 44 14Z"
+          stroke="currentColor"
+          stroke-width="7.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M31 40H51M41 30V50" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+        <path d="M109 40H129" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Date</div>
+        <div class="val" id="dateVal">--</div>
+        <div class="sub">RTC Current Date</div>
+      </div>
+      <div class="card">
+        <div class="label">Time</div>
+        <div class="val" id="timeVal">--:--:--</div>
+        <div class="sub">RTC Current Time</div>
+      </div>
+      <div class="card">
+        <div class="label">Online Since</div>
+        <div class="val-dt" id="onlineSinceVal">--</div>
+        <div class="sub">Start Date &amp; Time</div>
+      </div>
+      <div class="card">
+        <div class="label">Temperature</div>
+        <div class="val" id="tempCVal">--.- &deg;C</div>
+        <div class="sub" id="tempFSub">--.- &deg;F</div>
+      </div>
+      <div class="card">
+        <div class="label">TDS</div>
+        <div class="val" id="tdsVal">--- ppm</div>
+        <div class="sub">Total Dissolved Solids</div>
+      </div>
+      <div class="card">
+        <div class="label">pH</div>
+        <div class="val" id="phVal">-.--</div>
+        <div class="sub">Acidity Level</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="btn-group">
+        <a class="btn" href="/log" target="_blank" rel="noopener">View Log</a>
+        <a class="btn btn-primary" href="/download">Download Log</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/api/data";
+
+    let laatsteDatum = null;
+    let laatsteTijdSec = null;
+    let laatsteSyncMs = null;
+    let onlineSinceTekst = null;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function parseDatumNaarDelen(datumStr) {
+      if (typeof datumStr !== "string") return null;
+
+      let m = datumStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+      }
+
+      m = datumStr.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+      if (m) {
+        return { y: Number(m[3]), m: Number(m[2]), d: Number(m[1]) };
+      }
+
+      return null;
+    }
+
+    function formatDatum(delen) {
+      return `${pad2(delen.d)}-${pad2(delen.m)}-${delen.y}`;
+    }
+
+    function berekenOnlineSince(datumStr, tijdSec, uptimeSec) {
+      const delen = parseDatumNaarDelen(datumStr);
+      if (!delen || tijdSec === null) return null;
+
+      const startSec = tijdSec - Math.max(0, Math.floor(uptimeSec || 0));
+      const dagVerschil = Math.floor(startSec / 86400);
+      const secInDag = ((startSec % 86400) + 86400) % 86400;
+
+      const dt = new Date(delen.y, delen.m - 1, delen.d + dagVerschil);
+      const uur = Math.floor(secInDag / 3600);
+      const minuut = Math.floor((secInDag % 3600) / 60);
+      const seconde = secInDag % 60;
+
+      return `${formatDatum({ y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() })} ${pad2(uur)}:${pad2(minuut)}:${pad2(seconde)}`;
+    }
+
+    function tekenKlok() {
+      if (laatsteTijdSec === null || laatsteSyncMs === null) return;
+
+      const verstrekenSec = Math.floor((performance.now() - laatsteSyncMs) / 1000);
+      const totaalSec = laatsteTijdSec + verstrekenSec;
+
+      const dagVerschil = Math.floor(totaalSec / 86400);
+      const secInDag = ((totaalSec % 86400) + 86400) % 86400;
+
+      const uur = Math.floor(secInDag / 3600);
+      const minuut = Math.floor((secInDag % 3600) / 60);
+      const seconde = secInDag % 60;
+
+      document.getElementById("timeVal").textContent =
+        `${pad2(uur)}:${pad2(minuut)}:${pad2(seconde)}`;
+
+      const delen = parseDatumNaarDelen(laatsteDatum);
+      if (delen) {
+        if (dagVerschil > 0) {
+          const dt = new Date(delen.y, delen.m - 1, delen.d + dagVerschil);
+          document.getElementById("dateVal").textContent =
+            formatDatum({ y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() });
+        } else {
+          document.getElementById("dateVal").textContent = formatDatum(delen);
+        }
+      }
+
+      if (onlineSinceTekst) {
+        document.getElementById("onlineSinceVal").textContent = onlineSinceTekst;
+      }
+    }
+
+    function updateSensoren(data) {
+      if (data.temp_c !== undefined && !Number.isNaN(Number(data.temp_c))) {
+        const tempC = Number(data.temp_c);
+        const tempF = data.temp_f !== undefined ? Number(data.temp_f) : (tempC * 9.0 / 5.0 + 32.0);
+        document.getElementById("tempCVal").textContent = `${tempC.toFixed(1)} °C`;
+        document.getElementById("tempFSub").textContent = `${tempF.toFixed(1)} °F`;
+      }
+
+      if (data.tds_ppm !== undefined && !Number.isNaN(Number(data.tds_ppm))) {
+        document.getElementById("tdsVal").textContent = `${Math.round(Number(data.tds_ppm))} ppm`;
+      }
+
+      if (data.ph !== undefined && !Number.isNaN(Number(data.ph))) {
+        document.getElementById("phVal").textContent = Number(data.ph).toFixed(2);
+      }
+    }
+
+    async function verversData() {
+      try {
+        const res = await fetch(API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        laatsteDatum = data.date ?? null;
+        laatsteSyncMs = performance.now();
+
+        let parsedTijdSec = null;
+        if (typeof data.time === "string" && /^\d{2}:\d{2}:\d{2}$/.test(data.time)) {
+          const [hh, mm, ss] = data.time.split(":").map(Number);
+          parsedTijdSec = hh * 3600 + mm * 60 + ss;
+          laatsteTijdSec = parsedTijdSec;
+        }
+
+        const uptimeSec = data.uptime_s !== undefined
+          ? Number(data.uptime_s)
+          : (data.uptime_ms !== undefined ? Math.floor(Number(data.uptime_ms) / 1000) : 0);
+
+        if (!onlineSinceTekst && laatsteDatum && parsedTijdSec !== null) {
+          onlineSinceTekst = berekenOnlineSince(laatsteDatum, parsedTijdSec, uptimeSec);
+        }
+
+        tekenKlok();
+        updateSensoren(data);
+      } catch (err) {
+        // Stille foutafhandeling zodat de klok gewoon blijft lopen
+      }
+    }
+
+    setInterval(tekenKlok, 1000);
+    verversData();
+    setInterval(verversData, 5000);
+  </script>
 </body>
 </html>
