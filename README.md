@@ -2,7 +2,7 @@
 
 A web server and data logger for the **Arduino Uno R4 WiFi** that reads water quality sensors, syncs time via NTP/RTC, serves a live HTML dashboard from an SD card (`index.htm`), and logs measurements to `log.csv` at boot and daily at `12:00:00` (noon).
 
-![Sensor Station Web Interface](images/Sensordstation.png)
+![Sensor Station Web Interface](images/Sensorstation.png)
 
 ## Update Note
 On **07-12-2026**, the web interface was updated with a modern dark UI, live client-side clock ticking, uptime ("Online Since") calculation, and a JSON `/api/data` endpoint for 5-second background sensor updates without full page reloads.
@@ -29,7 +29,7 @@ On **07-12-2026**, the web interface was updated with a modern dark UI, live cli
 | `R4_WIFI_Hydro` | Main monitoring system code to upload to the Arduino Uno R4 WiFi |
 | `R4_WIFI_MACREQUEST` | Utility sketch to read and display the Arduino Uno R4 WiFi MAC address |
 | `SD Card` | Files to place on the SD card (`index.htm`, `log.csv`, `TEST.TXT`) |
-| `images` | Screenshots and media used in the documentation (`Sensordstation.png`) |
+| `images` | Screenshots and media used in the documentation (`Sensorstation.png`) |
 | `Manual.pdf` | Pre-upload notes, required components, configuration steps, and wiring diagram |
 | `LICENSE` | Repository license |
 | `.gitignore` | Ignored build, OS, and temporary files |
@@ -39,4 +39,4 @@ On **07-12-2026**, the web interface was updated with a modern dark UI, live cli
 2. Copy the files from **`SD Card`** (`index.htm`, `log.csv`, `TEST.TXT`) onto a FAT32-formatted SD card.
 3. Open the sketch in **`R4_WIFI_Hydro`**, set your Wi-Fi credentials (`ssid` and `pass`) and static IP settings if needed, and upload to the Arduino Uno R4 WiFi.
 4. Use **`R4_WIFI_MACREQUEST`** if you need the board's MAC address (for example for router DHCP reservation).
-5. Open the Serial Monitor at **9600 baud** to verify startup messages, then open the web server IP address in your browser[cite: 4].
+5. Open the Serial Monitor at **9600 baud** to verify startup messages, then open the web server IP address in your browser.
